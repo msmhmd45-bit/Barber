@@ -11,38 +11,21 @@
     :root {
       --primary: #d4af37;
       --bg: #0a0a0a;
-      --bg-image: url('./bg-barbershop.jpg');
     }
     body {
-      background-color: var(--bg);
+      background: radial-gradient(circle at top, #171307 0%, #0a0a0a 55%, #050505 100%);
       color: #f5f5f5;
       font-family: 'Cairo', sans-serif;
       position: relative;
       overflow-x: hidden;
-    }
-    .site-bg {
-      position: fixed;
-      inset: 0;
-      background-image: var(--bg-image);
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      z-index: -2;
-    }
-    .site-overlay {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(10,10,10,0.76) 0%, rgba(10,10,10,0.88) 55%, rgba(10,10,10,0.95) 100%);
-      z-index: -1;
     }
     .font-classic { font-family: 'Amiri', serif; }
     .gold-text { color: var(--primary); }
     .gold-border { border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
     .gold-bg { background: var(--primary); }
     .card-dark {
-      background: rgba(16, 16, 16, 0.86);
-      backdrop-filter: blur(8px);
-      border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+      background: rgba(18, 18, 18, 0.95);
+      border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
     }
     .days-scroll::-webkit-scrollbar { height: 4px; }
     .days-scroll::-webkit-scrollbar-track { background: #141414; }
@@ -74,10 +57,6 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Background & Overlay -->
-  <div id="site-bg" class="site-bg" aria-hidden="true"></div>
-  <div class="site-overlay" aria-hidden="true"></div>
-
   <!-- Splash Screen (2 seconds) -->
   <div id="splash-screen">
     <div class="splash-logo-anim flex flex-col items-center text-center px-6">
@@ -103,7 +82,7 @@
   </div>
 
   <!-- Header with Mini Logo -->
-  <header class="w-full px-4 py-3 flex items-center justify-between max-w-4xl mx-auto sticky top-0 z-30 bg-black/45 backdrop-blur-md border-b border-white/10 rounded-b-2xl">
+  <header class="w-full px-4 py-3 flex items-center justify-between max-w-4xl mx-auto sticky top-0 z-30 bg-black/75 backdrop-blur-md border-b border-white/10 rounded-b-2xl">
     <button type="button" onclick="openImagePreview('./logo.jpg', 'Mr. M. Moussi')" class="flex items-center gap-2.5 px-2.5 py-1 rounded-full bg-black/60 border gold-border hover:border-[#d4af37] transition">
       <img
         src="./logo.jpg"
@@ -252,7 +231,6 @@
           <input id="set-tagline" type="text" placeholder="الشعار" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
           <input id="set-whatsapp" type="text" placeholder="رقم واتساب الأعمال (مثال: 2010...)" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
           <input id="set-password" type="text" placeholder="كلمة مرور المدير" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
-          <input id="set-bg" type="text" placeholder="مسار/رابط صورة الخلفية (مثال: ./bg-barbershop.jpg)" class="md:col-span-2 bg-[#111] border gold-border rounded-lg px-3 py-2" />
         </div>
         <button onclick="saveSettings()" class="mt-4 gold-bg text-black font-bold px-6 py-2 rounded-lg">حفظ الإعدادات</button>
       </div>
@@ -298,11 +276,9 @@
     const SUPABASE_URL = 'https://dxlukjpppymuiwvkocbb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_aMIYrkJxpTA1PERMdZZxDg_2FVjnkk3';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const BG_STORAGE_KEY = 'moussi_bg_image_v1';
 
     // Splash screen for ~2 seconds
     window.addEventListener('DOMContentLoaded', () => {
-      applyBackgroundImage(localStorage.getItem(BG_STORAGE_KEY) || './bg-barbershop.jpg');
       requestAnimationFrame(() => {
         const bar = document.getElementById('splash-bar');
         if (bar) bar.style.width = '100%';
@@ -318,8 +294,7 @@
         shop_name: 'تحلق ايه.. ؟',
         shop_tagline: 'مشاكلك تتحل بالتدريج',
         whatsapp_number: '201000000000',
-        admin_password: '1234',
-        bg_image: './bg-barbershop.jpg'
+        admin_password: '1234'
       },
       services: [],
       bookings: [],
@@ -346,16 +321,6 @@
     ];
 
     document.getElementById('footer-year').textContent = new Date().getFullYear();
-
-    function applyBackgroundImage(url) {
-      const clean = String(url || './bg-barbershop.jpg').trim();
-      const bgEl = document.getElementById('site-bg');
-      if (bgEl) {
-        bgEl.style.backgroundImage = `url('${clean.replace(/'/g, '%27')}')`;
-      }
-      state.settings.bg_image = clean;
-      try { localStorage.setItem(BG_STORAGE_KEY, clean); } catch (e) {}
-    }
 
     function escapeAttr(val) {
       return String(val ?? '')
@@ -656,7 +621,6 @@
         document.getElementById('set-tagline').value = state.settings.shop_tagline;
         document.getElementById('set-whatsapp').value = state.settings.whatsapp_number;
         document.getElementById('set-password').value = state.settings.admin_password;
-        document.getElementById('set-bg').value = state.settings.bg_image || './bg-barbershop.jpg';
         document.getElementById('block-date').value = state.selectedDate || formatLocalDate(new Date());
         renderQRCode('site-qr-img', 'download-qr-link');
         renderBlockHoursChecks();
@@ -670,9 +634,6 @@
     }
 
     async function saveSettings() {
-      const bgUrl = document.getElementById('set-bg').value.trim() || './bg-barbershop.jpg';
-      applyBackgroundImage(bgUrl);
-
       const payload = {
         id: 1,
         shop_name: document.getElementById('set-name').value.trim(),
@@ -681,9 +642,9 @@
         admin_password: document.getElementById('set-password').value.trim()
       };
       const { error } = await db.from('settings').upsert(payload);
-      if (error) return alert('تم تحديث الخلفية محلياً، لكن حدث خطأ في حفظ إعدادات Supabase: ' + error.message);
+      if (error) return alert('خطأ في حفظ الإعدادات: ' + error.message);
       await loadAllData();
-      alert('تم حفظ الإعدادات والخلفية بنجاح');
+      alert('تم حفظ الإعدادات بنجاح');
     }
 
     async function addService() {
