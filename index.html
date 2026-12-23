@@ -168,6 +168,32 @@
         <div id="admin-services-list" class="space-y-2"></div>
       </div>
 
+      <!-- Closed Days & Hours -->
+      <div class="card-dark rounded-2xl p-5">
+        <h3 class="text-lg font-bold gold-text mb-4">إغلاق يوم كامل أو ساعات محددة</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+          <input id="block-date" type="date" class="bg-[#111] border gold-border rounded-lg px-3 py-2 text-white" />
+          <select id="block-time" class="bg-[#111] border gold-border rounded-lg px-3 py-2 text-white">
+            <option value="ALL">اليوم بالكامل (إجازة)</option>
+            <option value="10:00 ص">10:00 ص</option>
+            <option value="11:00 ص">11:00 ص</option>
+            <option value="12:00 م">12:00 م</option>
+            <option value="01:00 م">01:00 م</option>
+            <option value="02:00 م">02:00 م</option>
+            <option value="03:00 م">03:00 م</option>
+            <option value="04:00 م">04:00 م</option>
+            <option value="05:00 م">05:00 م</option>
+            <option value="06:00 م">06:00 م</option>
+            <option value="07:00 م">07:00 م</option>
+            <option value="08:00 م">08:00 م</option>
+            <option value="09:00 م">09:00 م</option>
+            <option value="10:00 م">10:00 م</option>
+          </select>
+          <button onclick="blockSlotOrDay()" class="gold-bg text-black font-bold px-4 py-2 rounded-lg">قفل الموعد</button>
+        </div>
+        <div id="admin-blocked-list" class="space-y-2 text-sm"></div>
+      </div>
+
       <!-- Bookings List -->
       <div class="card-dark rounded-2xl p-5">
         <div class="flex justify-between items-center mb-4">
@@ -207,6 +233,15 @@
 
     document.getElementById('footer-year').textContent = new Date().getFullYear();
 
+    function escapeAttr(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
     function renderQRCode(targetImgId, targetLinkId) {
       const cleanUrl = window.location.origin + window.location.pathname;
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(cleanUrl)}`;
@@ -229,6 +264,10 @@
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const d = String(dateObj.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    function isBlockedEntry(b) {
+      return b.status === 'blocked' || b.booking_time === 'ALL' || b.service_name === 'إغلاق إداري';
     }
 
     async function loadAllData() {
@@ -283,12 +322,15 @@
           state.selectedDateLabel = label;
         }
 
+        const isClosed = state.bookings.some(b => b.booking_date === iso && b.booking_time === 'ALL');
         const active = state.selectedDate === iso;
         const btn = document.createElement('button');
         btn.className = `shrink-0 px-4 py-3 rounded-xl border transition text-center min-w-[95px] ${
-          active ? 'gold-bg text-black font-bold border-transparent shadow-md' : 'bg-[#111] gold-border text-gray-200'
+          active ? 'gold-bg text-black font-bold border-transparent shadow-md'
+          : isClosed ? 'bg-red-950/30 border-red-900/50 text-red-300'
+          : 'bg-[#111] gold-border text-gray-200'
         }`;
-        btn.innerHTML = `<div class="text-sm">${dayName}</div><div class="text-xs opacity-80 mt-0.5">${dateStr}</div>`;
+        btn.innerHTML = `<div class="text-sm">${dayName}</div><div class="text-xs opacity-80 mt-0.5">${isClosed ? 'مغلق' : dateStr}</div>`;
         btn.onclick = () => {
           state.selectedDate = iso;
           state.selectedDateLabel = label;
@@ -304,14 +346,26 @@
     function renderHours() {
       const container = document.getElementById('hours-container');
       container.innerHTML = '';
+
+      const isDayClosed = state.bookings.some(
+        b => b.booking_date === state.selectedDate && b.booking_time === 'ALL'
+      );
+
+      if (isDayClosed) {
+        container.innerHTML = '<div class="col-span-full text-center py-4 rounded-xl bg-red-950/30 border border-red-900/50 text-red-300 font-bold">هذا اليوم مغلق بالكامل (إجازة)</div>';
+        return;
+      }
+
       hoursList.forEach(hr => {
-        const isBooked = state.bookings.some(b => b.booking_date === state.selectedDate && b.booking_time === hr);
+        const match = state.bookings.find(b => b.booking_date === state.selectedDate && b.booking_time === hr);
+        const isBooked = Boolean(match);
+        const isBlocked = match && isBlockedEntry(match);
         const active = state.selectedTime === hr;
         const btn = document.createElement('button');
         btn.disabled = isBooked;
         if (isBooked) {
           btn.className = 'py-2.5 rounded-xl border border-red-900/40 bg-red-950/20 text-red-400/70 text-xs font-semibold cursor-not-allowed line-through';
-          btn.textContent = `${hr} (محجوز)`;
+          btn.textContent = isBlocked ? `${hr} (مغلق)` : `${hr} (محجوز)`;
         } else {
           btn.className = `py-2.5 rounded-xl border text-sm font-semibold transition ${
             active ? 'gold-bg text-black border-transparent' : 'bg-[#111] gold-border text-gray-200'
@@ -344,10 +398,10 @@
         }`;
         div.innerHTML = `
           <div>
-            <div class="font-bold text-white">${srv.name}</div>
-            <div class="text-xs text-gray-400 mt-1">المدة: ${srv.duration || 'ساعة'}</div>
+            <div class="font-bold text-white">${escapeAttr(srv.name)}</div>
+            <div class="text-xs text-gray-400 mt-1">المدة: ${escapeAttr(srv.duration || 'ساعة')}</div>
           </div>
-          <div class="font-bold gold-text text-base">${srv.price}</div>
+          <div class="font-bold gold-text text-base">${escapeAttr(srv.price)}</div>
         `;
         div.onclick = () => {
           state.selectedService = srv;
@@ -364,7 +418,7 @@
         sum.classList.remove('hidden');
         sum.innerHTML = `
           <span class="gold-text font-bold">ملخص الحجز:</span>
-          ${state.selectedDateLabel} • الساعة <b>${state.selectedTime}</b> • ${state.selectedService.name} (${state.selectedService.price})
+          ${escapeAttr(state.selectedDateLabel)} • الساعة <b>${escapeAttr(state.selectedTime)}</b> • ${escapeAttr(state.selectedService.name)} (${escapeAttr(state.selectedService.price)})
         `;
       } else {
         sum.classList.add('hidden');
@@ -377,6 +431,13 @@
       const btn = document.getElementById('confirm-btn');
       const msgEl = document.getElementById('booking-msg');
       msgEl.classList.remove('hidden', 'text-red-400', 'text-green-400');
+
+      const isDayClosed = state.bookings.some(b => b.booking_date === state.selectedDate && b.booking_time === 'ALL');
+      if (isDayClosed) {
+        msgEl.classList.add('text-red-400');
+        msgEl.textContent = 'هذا اليوم مغلق بالكامل، من فضلك اختر يوماً آخر.';
+        return;
+      }
 
       if (!state.selectedDate || !state.selectedTime || !state.selectedService || !name || !phone) {
         msgEl.classList.add('text-red-400');
@@ -437,6 +498,7 @@
         document.getElementById('set-tagline').value = state.settings.shop_tagline;
         document.getElementById('set-whatsapp').value = state.settings.whatsapp_number;
         document.getElementById('set-password').value = state.settings.admin_password;
+        document.getElementById('block-date').value = state.selectedDate || '';
         renderQRCode('site-qr-img', 'download-qr-link');
         renderAdminLists();
       } else {
@@ -514,6 +576,34 @@
       await loadAllData();
     }
 
+    async function blockSlotOrDay() {
+      const dateVal = document.getElementById('block-date').value || state.selectedDate;
+      const timeVal = document.getElementById('block-time').value;
+      if (!dateVal) return alert('اختر اليوم أولاً');
+
+      const alreadyExists = state.bookings.some(
+        b => b.booking_date === dateVal && (b.booking_time === timeVal || b.booking_time === 'ALL')
+      );
+      if (alreadyExists) return alert('هذا اليوم أو الموعد مقفول بالفعل');
+
+      const { error } = await db.from('bookings').insert([{
+        customer_name: timeVal === 'ALL' ? 'إغلاق اليوم بالكامل' : 'إغلاق ساعة',
+        customer_phone: '-',
+        service_name: 'إغلاق إداري',
+        service_price: '0',
+        booking_date: dateVal,
+        booking_time: timeVal,
+        status: 'blocked'
+      }]);
+
+      if (error) {
+        alert('فشل الإغلاق: ' + error.message);
+        return;
+      }
+      await loadAllData();
+      alert('تم قفل الموعد بنجاح');
+    }
+
     async function deleteBooking(id) {
       const { error } = await db.from('bookings').delete().eq('id', id);
       if (error) {
@@ -523,6 +613,24 @@
       await loadAllData();
     }
 
+    function renderBlockedList() {
+      const box = document.getElementById('admin-blocked-list');
+      if (!box) return;
+      const blocked = state.bookings.filter(isBlockedEntry);
+      if (blocked.length === 0) {
+        box.innerHTML = '<p class="text-gray-500 text-xs">لا توجد أيام أو ساعات مقفولة حالياً.</p>';
+        return;
+      }
+      box.innerHTML = blocked.map(b => `
+        <div class="flex justify-between items-center bg-black/50 p-2.5 rounded-lg border border-white/10">
+          <span>
+            <b class="gold-text">${escapeAttr(b.booking_date)}</b> — ${b.booking_time === 'ALL' ? 'اليوم بالكامل' : escapeAttr(b.booking_time)}
+          </span>
+          <button onclick="deleteBooking('${escapeAttr(b.id)}')" class="text-green-400 text-xs font-bold">فتح الموعد</button>
+        </div>
+      `).join('');
+    }
+
     function renderAdminLists() {
       const sList = document.getElementById('admin-services-list');
       if (state.services.length === 0) {
@@ -530,28 +638,31 @@
       } else {
         sList.innerHTML = state.services.map(s => `
           <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-black/50 p-3 rounded-lg border border-white/10 text-sm">
-            <input id="srv-name-${s.id}" value="${s.name}" class="flex-1 bg-[#111] border gold-border rounded px-2 py-1.5 text-white" />
-            <input id="srv-price-${s.id}" value="${s.price}" class="w-full sm:w-36 bg-[#111] border gold-border rounded px-2 py-1.5 gold-text font-bold" />
+            <input id="srv-name-${escapeAttr(s.id)}" value="${escapeAttr(s.name)}" class="flex-1 bg-[#111] border gold-border rounded px-2 py-1.5 text-white" />
+            <input id="srv-price-${escapeAttr(s.id)}" value="${escapeAttr(s.price)}" class="w-full sm:w-36 bg-[#111] border gold-border rounded px-2 py-1.5 gold-text font-bold" />
             <div class="flex gap-2">
-              <button onclick="saveServiceEdit('${s.id}')" class="gold-bg text-black font-bold px-3 py-1.5 rounded text-xs">حفظ</button>
-              <button onclick="deleteService('${s.id}')" class="bg-red-900/50 text-red-300 px-3 py-1.5 rounded text-xs">حذف</button>
+              <button onclick="saveServiceEdit('${escapeAttr(s.id)}')" class="gold-bg text-black font-bold px-3 py-1.5 rounded text-xs">حفظ</button>
+              <button onclick="deleteService('${escapeAttr(s.id)}')" class="bg-red-900/50 text-red-300 px-3 py-1.5 rounded text-xs">حذف</button>
             </div>
           </div>
         `).join('');
       }
 
+      renderBlockedList();
+
+      const regularBookings = state.bookings.filter(b => !isBlockedEntry(b));
       const bList = document.getElementById('admin-bookings-list');
-      if (state.bookings.length === 0) {
+      if (regularBookings.length === 0) {
         bList.innerHTML = '<p class="text-gray-500 text-sm">لا توجد حجوزات حتى الآن.</p>';
         return;
       }
-      bList.innerHTML = state.bookings.map(b => `
+      bList.innerHTML = regularBookings.map(b => `
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 bg-black/50 p-3 rounded-lg border border-white/10 text-sm">
           <div>
-            <b class="text-white">${b.customer_name}</b> (${b.customer_phone})<br/>
-            <span class="text-xs gold-text">${b.booking_date} | ${b.booking_time} | ${b.service_name} (${b.service_price})</span>
+            <b class="text-white">${escapeAttr(b.customer_name)}</b> (${escapeAttr(b.customer_phone)})<br/>
+            <span class="text-xs gold-text">${escapeAttr(b.booking_date)} | ${escapeAttr(b.booking_time)} | ${escapeAttr(b.service_name)} (${escapeAttr(b.service_price)})</span>
           </div>
-          <button onclick="deleteBooking('${b.id}')" class="text-red-400 text-xs self-end sm:self-center">إلغاء الحجز</button>
+          <button onclick="deleteBooking('${escapeAttr(b.id)}')" class="text-red-400 text-xs self-end sm:self-center">إلغاء الحجز</button>
         </div>
       `).join('');
     }
