@@ -11,6 +11,7 @@
     :root {
       --primary: #d4af37;
       --bg: #0a0a0a;
+      --bg-image: url('./bg-barbershop.jpg');
     }
     body {
       background-color: var(--bg);
@@ -22,7 +23,7 @@
     .site-bg {
       position: fixed;
       inset: 0;
-      background-image: url('./bg-barbershop.jpg');
+      background-image: var(--bg-image);
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
@@ -31,7 +32,7 @@
     .site-overlay {
       position: fixed;
       inset: 0;
-      background: linear-gradient(180deg, rgba(10,10,10,0.82) 0%, rgba(10,10,10,0.9) 55%, rgba(10,10,10,0.96) 100%);
+      background: linear-gradient(180deg, rgba(10,10,10,0.76) 0%, rgba(10,10,10,0.88) 55%, rgba(10,10,10,0.95) 100%);
       z-index: -1;
     }
     .font-classic { font-family: 'Amiri', serif; }
@@ -39,7 +40,7 @@
     .gold-border { border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
     .gold-bg { background: var(--primary); }
     .card-dark {
-      background: rgba(16, 16, 16, 0.88);
+      background: rgba(16, 16, 16, 0.86);
       backdrop-filter: blur(8px);
       border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
     }
@@ -74,7 +75,7 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Background & Overlay -->
-  <div class="site-bg" aria-hidden="true"></div>
+  <div id="site-bg" class="site-bg" aria-hidden="true"></div>
   <div class="site-overlay" aria-hidden="true"></div>
 
   <!-- Splash Screen (2 seconds) -->
@@ -169,25 +170,10 @@
       <div id="services-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
 
-    <!-- Step 4: Client Work Gallery Box -->
-    <section class="card-dark rounded-2xl p-5 md:p-6 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div class="flex items-center gap-3">
-          <span class="w-7 h-7 rounded-full gold-bg text-black font-bold flex items-center justify-center text-sm">4</span>
-          <div>
-            <h2 class="text-lg md:text-xl font-bold gold-text">معرض صور الشغل</h2>
-            <p class="text-xs text-gray-400">اضغط على الصورة لتكبيرها أو اختيارها كستايل لحجزك</p>
-          </div>
-        </div>
-        <button id="clear-style-btn" onclick="selectGalleryStyle(null)" class="text-xs text-gray-300 underline hidden">إلغاء اختيار الستايل</button>
-      </div>
-      <div id="gallery-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
-    </section>
-
-    <!-- Step 5: Customer Data & Confirm -->
+    <!-- Step 4: Customer Data & Confirm -->
     <section class="card-dark rounded-2xl p-5 md:p-6 shadow-xl">
       <div class="flex items-center gap-3 mb-4">
-        <span class="w-7 h-7 rounded-full gold-bg text-black font-bold flex items-center justify-center text-sm">5</span>
+        <span class="w-7 h-7 rounded-full gold-bg text-black font-bold flex items-center justify-center text-sm">4</span>
         <h2 class="text-lg md:text-xl font-bold gold-text">بياناتك وتأكيد الحجز</h2>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
@@ -217,7 +203,7 @@
     <p class="text-xs text-gray-400">Mr. M. Moussi &copy; <span id="footer-year"></span></p>
   </footer>
 
-  <!-- Image Preview Lightbox -->
+  <!-- Logo Preview Lightbox -->
   <div id="image-preview-modal" onclick="closeImagePreview()" class="fixed inset-0 bg-black/90 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div onclick="event.stopPropagation()" class="card-dark rounded-2xl p-4 max-w-lg w-full text-center space-y-3">
       <img id="preview-img-el" src="" alt="Preview" class="w-full max-h-[70vh] object-contain rounded-xl bg-black" />
@@ -266,6 +252,7 @@
           <input id="set-tagline" type="text" placeholder="الشعار" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
           <input id="set-whatsapp" type="text" placeholder="رقم واتساب الأعمال (مثال: 2010...)" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
           <input id="set-password" type="text" placeholder="كلمة مرور المدير" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
+          <input id="set-bg" type="text" placeholder="مسار/رابط صورة الخلفية (مثال: ./bg-barbershop.jpg)" class="md:col-span-2 bg-[#111] border gold-border rounded-lg px-3 py-2" />
         </div>
         <button onclick="saveSettings()" class="mt-4 gold-bg text-black font-bold px-6 py-2 rounded-lg">حفظ الإعدادات</button>
       </div>
@@ -279,24 +266,6 @@
           <button onclick="addService()" class="gold-bg text-black font-bold px-5 py-2 rounded-lg">إضافة</button>
         </div>
         <div id="admin-services-list" class="space-y-2"></div>
-      </div>
-
-      <!-- Gallery Management (Upload File OR URL) -->
-      <div class="card-dark rounded-2xl p-5">
-        <h3 class="text-lg font-bold gold-text mb-4">إدارة صور الشغل (تظهر في خانة المعرض للعميل)</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-          <input id="new-gal-title" type="text" placeholder="اسم القصة / الستايل (مثال: Fade كلاسيك)" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
-          <input id="new-gal-url" type="url" placeholder="رابط صورة مباشر (اختياري إذا رفعت ملف)" class="bg-[#111] border gold-border rounded-lg px-3 py-2" />
-        </div>
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4">
-          <label class="flex-1 flex items-center justify-between gap-2 bg-[#111] border border-dashed gold-border rounded-lg px-3 py-2 text-xs text-gray-300 cursor-pointer">
-            <span id="gal-file-label">اختر صورة من جهازك (موبايل / كمبيوتر)</span>
-            <input id="new-gal-file" type="file" accept="image/*" class="hidden" onchange="onGalleryFilePicked()" />
-            <span class="gold-text font-bold">استعراض</span>
-          </label>
-          <button onclick="addGalleryItem()" class="gold-bg text-black font-bold px-6 py-2.5 rounded-lg">إضافة للمعرض</button>
-        </div>
-        <div id="admin-gallery-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       </div>
 
       <!-- Closed Days & Multiple Hours -->
@@ -329,12 +298,11 @@
     const SUPABASE_URL = 'https://dxlukjpppymuiwvkocbb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_aMIYrkJxpTA1PERMdZZxDg_2FVjnkk3';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const GALLERY_STORAGE_KEY = 'moussi_gallery_items_v1';
-
-    let pendingGalleryDataUrl = '';
+    const BG_STORAGE_KEY = 'moussi_bg_image_v1';
 
     // Splash screen for ~2 seconds
     window.addEventListener('DOMContentLoaded', () => {
+      applyBackgroundImage(localStorage.getItem(BG_STORAGE_KEY) || './bg-barbershop.jpg');
       requestAnimationFrame(() => {
         const bar = document.getElementById('splash-bar');
         if (bar) bar.style.width = '100%';
@@ -350,17 +318,15 @@
         shop_name: 'تحلق ايه.. ؟',
         shop_tagline: 'مشاكلك تتحل بالتدريج',
         whatsapp_number: '201000000000',
-        admin_password: '1234'
+        admin_password: '1234',
+        bg_image: './bg-barbershop.jpg'
       },
       services: [],
-      gallery: [],
       bookings: [],
       selectedDate: '',
       selectedDateLabel: '',
       selectedTime: '',
-      selectedService: null,
-      selectedGalleryItem: null,
-      galleryTableAvailable: false
+      selectedService: null
     };
 
     const hoursList = [
@@ -380,6 +346,16 @@
     ];
 
     document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+    function applyBackgroundImage(url) {
+      const clean = String(url || './bg-barbershop.jpg').trim();
+      const bgEl = document.getElementById('site-bg');
+      if (bgEl) {
+        bgEl.style.backgroundImage = `url('${clean.replace(/'/g, '%27')}')`;
+      }
+      state.settings.bg_image = clean;
+      try { localStorage.setItem(BG_STORAGE_KEY, clean); } catch (e) {}
+    }
 
     function escapeAttr(val) {
       return String(val ?? '')
@@ -439,54 +415,6 @@
       return b.status === 'blocked' || b.booking_time === 'ALL' || b.service_name === 'إغلاق إداري';
     }
 
-    function loadLocalGallery() {
-      try {
-        const raw = localStorage.getItem(GALLERY_STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return [{ id: 'demo-1', title: 'Fade كلاسيك', image_url: './bg-barbershop.jpg' }];
-    }
-
-    function saveLocalGallery(items) {
-      try { localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
-    }
-
-    function compressImageFile(file, maxWidth = 900, quality = 0.78) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = reject;
-          img.src = reader.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function onGalleryFilePicked() {
-      const input = document.getElementById('new-gal-file');
-      const label = document.getElementById('gal-file-label');
-      const file = input.files && input.files[0];
-      if (!file) {
-        pendingGalleryDataUrl = '';
-        label.textContent = 'اختر صورة من جهازك (موبايل / كمبيوتر)';
-        return;
-      }
-      label.textContent = `جاري تجهيز: ${file.name}`;
-      pendingGalleryDataUrl = await compressImageFile(file);
-      label.textContent = `جاهز: ${file.name}`;
-    }
-
     async function loadAllData() {
       try {
         const { data: setData } = await db.from('settings').select('*').eq('id', 1).maybeSingle();
@@ -509,20 +437,6 @@
       } catch (e) { console.warn(e); }
 
       try {
-        const { data: galData, error: galErr } = await db.from('gallery').select('*');
-        if (!galErr && Array.isArray(galData)) {
-          state.galleryTableAvailable = true;
-          state.gallery = galData;
-        } else {
-          state.galleryTableAvailable = false;
-          state.gallery = loadLocalGallery();
-        }
-      } catch (e) {
-        state.galleryTableAvailable = false;
-        state.gallery = loadLocalGallery();
-      }
-
-      try {
         const { data: bkData } = await db.from('bookings').select('*');
         state.bookings = bkData || [];
       } catch (e) { console.warn(e); }
@@ -530,7 +444,6 @@
       renderDays();
       renderHours();
       renderServices();
-      renderGallery();
       updateSummary();
       renderAdminLists();
     }
@@ -650,62 +563,13 @@
       });
     }
 
-    function renderGallery() {
-      const container = document.getElementById('gallery-container');
-      const clearBtn = document.getElementById('clear-style-btn');
-      container.innerHTML = '';
-
-      if (!state.gallery || state.gallery.length === 0) {
-        container.innerHTML = '<p class="text-gray-400 text-sm col-span-full">لا توجد صور مضافة في المعرض حالياً.</p>';
-        if (clearBtn) clearBtn.classList.add('hidden');
-        return;
-      }
-
-      if (clearBtn) clearBtn.classList.toggle('hidden', !state.selectedGalleryItem);
-
-      state.gallery.forEach(item => {
-        const active = state.selectedGalleryItem && String(state.selectedGalleryItem.id) === String(item.id);
-        const card = document.createElement('div');
-        card.className = `group relative rounded-xl overflow-hidden border transition bg-black/60 ${
-          active ? 'border-[#d4af37] ring-2 ring-[#d4af37]' : 'border-white/15 hover:border-[#d4af37]/60'
-        }`;
-        card.innerHTML = `
-          <img
-            src="${escapeAttr(item.image_url)}"
-            alt="${escapeAttr(item.title)}"
-            onclick="openImagePreview('${escapeAttr(item.image_url)}', '${escapeAttr(item.title)}')"
-            class="w-full h-36 object-cover cursor-zoom-in group-hover:scale-105 transition duration-300"
-            onerror="this.src='./bg-barbershop.jpg';"
-          />
-          <button
-            type="button"
-            onclick="selectGalleryStyle(${active ? 'null' : JSON.stringify(item).replace(/"/g, '&quot;')})"
-            class="w-full p-2 bg-black/85 text-xs font-bold text-white flex items-center justify-between gap-1"
-          >
-            <span class="truncate">${escapeAttr(item.title || 'ستايل')}</span>
-            <span class="${active ? 'gold-text' : 'text-gray-400'}">${active ? '✓ مختار' : 'اختيار'}</span>
-          </button>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function selectGalleryStyle(item) {
-      state.selectedGalleryItem = item;
-      renderGallery();
-      updateSummary();
-    }
-
     function updateSummary() {
       const sum = document.getElementById('booking-summary');
       if (state.selectedDate && state.selectedTime && state.selectedService) {
         sum.classList.remove('hidden');
-        const stylePart = state.selectedGalleryItem
-          ? ` • الستايل: <b class="gold-text">${escapeAttr(state.selectedGalleryItem.title)}</b>`
-          : '';
         sum.innerHTML = `
           <span class="gold-text font-bold">ملخص الحجز:</span>
-          ${escapeAttr(state.selectedDateLabel)} • الساعة <b>${escapeAttr(state.selectedTime)}</b> • ${escapeAttr(state.selectedService.name)} (${escapeAttr(state.selectedService.price)})${stylePart}
+          ${escapeAttr(state.selectedDateLabel)} • الساعة <b>${escapeAttr(state.selectedTime)}</b> • ${escapeAttr(state.selectedService.name)} (${escapeAttr(state.selectedService.price)})
         `;
       } else {
         sum.classList.add('hidden');
@@ -742,14 +606,10 @@
       btn.disabled = true;
       btn.textContent = 'جاري تسجيل الحجز...';
 
-      const serviceWithStyle = state.selectedGalleryItem
-        ? `${state.selectedService.name} [ستايل: ${state.selectedGalleryItem.title}]`
-        : state.selectedService.name;
-
       const newBooking = {
         customer_name: name,
         customer_phone: phone,
-        service_name: serviceWithStyle,
+        service_name: state.selectedService.name,
         service_price: String(state.selectedService.price),
         booking_date: state.selectedDate,
         booking_time: state.selectedTime,
@@ -770,8 +630,7 @@
       msgEl.textContent = 'تم تأكيد حجزك وقفل الميعاد! جاري تحويلك لواتساب...';
 
       const cleanWa = String(state.settings.whatsapp_number || '201000000000').replace(/\D/g, '');
-      const styleLine = state.selectedGalleryItem ? `%0Aالستايل المختار: ${state.selectedGalleryItem.title}` : '';
-      const waText = `حجز جديد - ${state.settings.shop_name}%0Aالاسم: ${name}%0Aالتليفون: ${phone}%0Aاليوم: ${state.selectedDateLabel}%0Aالساعة: ${state.selectedTime}%0Aالخدمة: ${state.selectedService.name} (${state.selectedService.price})${styleLine}`;
+      const waText = `حجز جديد - ${state.settings.shop_name}%0Aالاسم: ${name}%0Aالتليفون: ${phone}%0Aاليوم: ${state.selectedDateLabel}%0Aالساعة: ${state.selectedTime}%0Aالخدمة: ${state.selectedService.name} (${state.selectedService.price})`;
       const waUrl = `https://wa.me/${cleanWa}?text=${waText}`;
 
       await loadAllData();
@@ -797,6 +656,7 @@
         document.getElementById('set-tagline').value = state.settings.shop_tagline;
         document.getElementById('set-whatsapp').value = state.settings.whatsapp_number;
         document.getElementById('set-password').value = state.settings.admin_password;
+        document.getElementById('set-bg').value = state.settings.bg_image || './bg-barbershop.jpg';
         document.getElementById('block-date').value = state.selectedDate || formatLocalDate(new Date());
         renderQRCode('site-qr-img', 'download-qr-link');
         renderBlockHoursChecks();
@@ -810,6 +670,9 @@
     }
 
     async function saveSettings() {
+      const bgUrl = document.getElementById('set-bg').value.trim() || './bg-barbershop.jpg';
+      applyBackgroundImage(bgUrl);
+
       const payload = {
         id: 1,
         shop_name: document.getElementById('set-name').value.trim(),
@@ -818,9 +681,9 @@
         admin_password: document.getElementById('set-password').value.trim()
       };
       const { error } = await db.from('settings').upsert(payload);
-      if (error) return alert('خطأ في حفظ الإعدادات: ' + error.message);
+      if (error) return alert('تم تحديث الخلفية محلياً، لكن حدث خطأ في حفظ إعدادات Supabase: ' + error.message);
       await loadAllData();
-      alert('تم حفظ الإعدادات بنجاح');
+      alert('تم حفظ الإعدادات والخلفية بنجاح');
     }
 
     async function addService() {
@@ -850,44 +713,6 @@
     async function deleteService(id) {
       const { error } = await db.from('services').delete().eq('id', id);
       if (error) return alert('خطأ في حذف الخدمة: ' + error.message);
-      await loadAllData();
-    }
-
-    async function addGalleryItem() {
-      const title = document.getElementById('new-gal-title').value.trim() || 'ستايل مميز';
-      const urlInput = document.getElementById('new-gal-url').value.trim();
-      const image_url = pendingGalleryDataUrl || urlInput;
-      if (!image_url) return alert('اختر صورة من جهازك أو ضع رابط صورة مباشر');
-
-      if (state.galleryTableAvailable) {
-        const { error } = await db.from('gallery').insert([{ title, image_url }]);
-        if (error) return alert('خطأ في إضافة الصورة: ' + error.message);
-      } else {
-        const current = loadLocalGallery();
-        current.push({ id: 'gal-' + Date.now(), title, image_url });
-        saveLocalGallery(current);
-      }
-
-      pendingGalleryDataUrl = '';
-      document.getElementById('new-gal-title').value = '';
-      document.getElementById('new-gal-url').value = '';
-      document.getElementById('new-gal-file').value = '';
-      document.getElementById('gal-file-label').textContent = 'اختر صورة من جهازك (موبايل / كمبيوتر)';
-      await loadAllData();
-      alert('تمت إضافة الصورة وظهورها في معرض العملاء');
-    }
-
-    async function deleteGalleryItem(id) {
-      if (state.galleryTableAvailable) {
-        const { error } = await db.from('gallery').delete().eq('id', id);
-        if (error) return alert('خطأ في حذف الصورة: ' + error.message);
-      } else {
-        const updated = loadLocalGallery().filter(item => String(item.id) !== String(id));
-        saveLocalGallery(updated);
-      }
-      if (state.selectedGalleryItem && String(state.selectedGalleryItem.id) === String(id)) {
-        state.selectedGalleryItem = null;
-      }
       await loadAllData();
     }
 
@@ -983,23 +808,6 @@
             </div>
           </div>
         `).join('');
-      }
-
-      const gList = document.getElementById('admin-gallery-list');
-      if (gList) {
-        if (!state.gallery || state.gallery.length === 0) {
-          gList.innerHTML = '<p class="text-gray-500 text-sm col-span-full">لا توجد صور في المعرض.</p>';
-        } else {
-          gList.innerHTML = state.gallery.map(item => `
-            <div class="bg-black/50 border border-white/10 rounded-xl overflow-hidden">
-              <img src="${escapeAttr(item.image_url)}" alt="${escapeAttr(item.title)}" class="w-full h-28 object-cover" onerror="this.src='./bg-barbershop.jpg';" />
-              <div class="p-2 flex items-center justify-between gap-2 text-xs">
-                <span class="truncate">${escapeAttr(item.title)}</span>
-                <button onclick="deleteGalleryItem('${escapeAttr(item.id)}')" class="text-red-400 font-bold">حذف</button>
-              </div>
-            </div>
-          `).join('');
-        }
       }
 
       renderBlockedList();
